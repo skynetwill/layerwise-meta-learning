@@ -1,0 +1,33 @@
+Statistical Significance Testing Results
+============================================================
+
+Comparison 1: Meta Layer-wise vs Meta Global
+------------------------------------------------------------
+Meta Layer-wise: 45.67% ¡À 0.00%
+Meta Global: 20.45% ¡À 0.00%
+Improvement: 123.33%
+t-statistic: inf
+p-value: 0.000000
+Cohen's d: 0.0000
+Significant (p < 0.05): YES
+
+Comparison 2: Meta Layer-wise vs Baseline Static
+------------------------------------------------------------
+Meta Layer-wise: 45.67% ¡À 0.00%
+Baseline Static: nan% ¡À nan%
+Improvement: 0.00%
+t-statistic: nan
+p-value: nan
+Cohen's d: 0.0000
+Significant (p < 0.05): NO
+
+Comparison 3: Meta LR-only vs Meta WD-only
+------------------------------------------------------------
+Meta LR-only: 46.47% ¡À 0.00%
+Meta WD-only: 44.27% ¡À 0.00%
+Improvement: 4.97%
+t-statistic: inf
+p-value: 0.000000
+Cohen's d: 0.0000
+Significant (p < 0.05): YES
+

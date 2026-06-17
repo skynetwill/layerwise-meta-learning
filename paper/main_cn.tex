@@ -1,0 +1,90 @@
+\documentclass[10pt]{article}
+
+% 中文支持
+\usepackage{ctex}
+\usepackage[margin=1in]{geometry}
+
+% 字体编码
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+
+% 包
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{amsfonts}
+\usepackage{amsthm}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{enumitem}
+\usepackage{algorithm}
+\usepackage{algorithmic}
+
+% 段落设置
+\setlength{\parskip}{0.5em}
+\setlength{\parindent}{0em}
+
+% 超链接
+\usepackage[
+    colorlinks=true,
+    linkcolor=blue,
+    citecolor=blue,
+    urlcolor=blue,
+    breaklinks=true,
+    bookmarks=true
+]{hyperref}
+
+% 定理环境
+\newtheorem{theorem}{定理}
+\newtheorem{lemma}[theorem]{引理}
+\newtheorem{proposition}[theorem]{命题}
+\newtheorem{corollary}[theorem]{推论}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{定义}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{注记}
+
+% 标题和作者
+\title{小样本学习的层级元学习：\\
+通过双层优化的自适应逐层超参数}
+
+\author{
+匿名作者\\
+匿名机构\\
+{\tt\small anonymous@email.com}
+}
+
+\begin{document}
+
+\maketitle
+
+% 摘要
+\begin{abstract}
+\input{sections_cn/abstract}
+\end{abstract}
+
+% 主要内容
+\section{引言}
+\label{sec:introduction}
+\input{sections_cn/introduction}
+
+\section{相关工作}
+\label{sec:related}
+\input{sections_cn/related_work}
+
+\section{方法论}
+\label{sec:methodology}
+\input{sections_cn/methodology}
+
+\section{实验}
+\label{sec:experiments}
+\input{sections_cn/experiments}
+
+\section{结论}
+\label{sec:conclusion}
+\input{sections_cn/conclusion}
+
+% 参考文献
+\bibliographystyle{plain}
+\bibliography{references}
+
+\end{document}

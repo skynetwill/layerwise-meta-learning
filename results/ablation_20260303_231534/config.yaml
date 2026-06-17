@@ -1,0 +1,69 @@
+batch_size: 4
+data_root: data_synthetic
+dataset: synthetic
+epochs: 20
+experiments:
+- args:
+    lr: 0.01
+    wd: 5e-4
+  name: baseline_static
+  script: train_baseline.py
+  type: baseline
+- args:
+    first_order: false
+    global_mode: false
+    inner_lr_init: 0.01
+    inner_steps: 5
+    inner_wd_init: 5e-4
+    learn_lr: true
+    learn_wd: true
+    outer_lr: 0.001
+  name: meta_layerwise
+  script: train_meta.py
+  type: meta
+- args:
+    first_order: false
+    global_mode: true
+    inner_lr_init: 0.01
+    inner_steps: 5
+    inner_wd_init: 5e-4
+    learn_lr: true
+    learn_wd: true
+    outer_lr: 0.001
+  name: meta_global
+  script: train_meta.py
+  type: meta
+- args:
+    first_order: false
+    global_mode: false
+    inner_lr_init: 0.01
+    inner_steps: 5
+    inner_wd_init: 5e-4
+    learn_lr: true
+    learn_wd: false
+    outer_lr: 0.001
+  name: meta_lr_only
+  script: train_meta.py
+  type: meta
+- args:
+    first_order: false
+    global_mode: false
+    inner_lr_init: 0.01
+    inner_steps: 5
+    inner_wd_init: 5e-4
+    learn_lr: false
+    learn_wd: true
+    outer_lr: 0.001
+  name: meta_wd_only
+  script: train_meta.py
+  type: meta
+k_shot: 1
+n_way: 5
+num_workers: 0
+quick_mode: false
+quick_mode_overrides:
+  batch_size: 2
+  epochs: 2
+  save_interval: 1
+save_interval: 5
+seed: 42

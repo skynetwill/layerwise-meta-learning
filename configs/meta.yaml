@@ -1,0 +1,44 @@
+# Meta-Learning Configuration for Few-Shot Learning
+# Layer-wise adaptive hyperparameters with bilevel optimization
+
+# Dataset Configuration
+dataset: 'synthetic'  # Options: 'miniimagenet', 'synthetic'
+data_root: 'data_synthetic'  # Root directory of dataset
+
+# Few-Shot Task Configuration
+n_way: 5              # Number of classes per task (N-way)
+k_shot: 1             # Number of support samples per class (K-shot)
+query_size: 15        # Number of query samples per class
+batch_size: 4         # Number of tasks per batch
+
+# Model Configuration
+backbone: 'resnet12'  # Backbone architecture (only resnet12 supported)
+num_classes: 5        # Number of output classes (should match n_way)
+
+# Meta-Learning Configuration
+inner_steps: 5                # Number of inner loop gradient steps
+inner_lr_init: 0.01           # Initial meta-learning rate for all layers
+inner_wd_init: 0.0005         # Initial meta-weight decay for all layers (5e-4)
+lr_bounds: [0.00001, 0.5]     # Learning rate bounds [min, max] (1e-5, 0.5)
+wd_bounds: [0.0, 0.01]        # Weight decay bounds [min, max] (0.0, 1e-2)
+
+# Outer Loop Optimization
+outer_lr: 0.001       # Learning rate for meta-optimizer (Adam)
+first_order: false    # Use first-order approximation (FOMAML) to save memory
+
+# Training Configuration
+epochs: 100           # Total number of training epochs
+grad_clip: 10.0       # Gradient clipping threshold for meta-gradients
+num_workers: 0        # Number of data loading workers (0 for main thread)
+seed: 42              # Random seed for reproducibility
+
+# Logging Configuration
+log_dir: 'logs/'      # Directory for logs
+tensorboard: true     # Enable TensorBoard logging
+save_interval: 10     # Save checkpoint every N epochs
+
+# Quick Test Configuration (for development)
+# Uncomment for 2-epoch quick test
+# epochs: 2
+# batch_size: 2
+# save_interval: 1

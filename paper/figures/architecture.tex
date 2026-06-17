@@ -1,0 +1,112 @@
+\documentclass[tikz,border=10pt]{standalone}
+\usepackage{tikz}
+\usetikzlibrary{shapes.geometric, arrows.meta, positioning, calc, fit, backgrounds}
+
+\begin{document}
+
+\tikzstyle{block} = [rectangle, rounded corners, minimum width=3cm, minimum height=1cm, text centered, draw=black, fill=blue!20, font=\small]
+\tikzstyle{data} = [rectangle, minimum width=2.5cm, minimum height=0.8cm, text centered, draw=black, fill=green!20, font=\small]
+\tikzstyle{meta} = [rectangle, rounded corners, minimum width=2.5cm, minimum height=0.8cm, text centered, draw=black, fill=orange!30, font=\small]
+\tikzstyle{arrow} = [thick,->,>=Stealth]
+\tikzstyle{dashedarrow} = [thick,->,>=Stealth,dashed]
+\tikzstyle{backarrow} = [thick,<-,>=Stealth,red]
+
+\begin{tikzpicture}[node distance=1.5cm, scale=0.9, transform shape]
+
+% Title
+\node[font=\Large\bfseries] at (0, 6.5) {Layer-wise Meta-Learning System Architecture};
+
+% Data inputs
+\node (support) [data] at (-5, 5) {Support Set\\$\mathcal{D}_{train}$};
+\node (query) [data] at (5, 5) {Query Set\\$\mathcal{D}_{val}$};
+
+% Backbone network blocks
+\node (block1) [block] at (-3, 3) {ResNet Block 1\\64 channels};
+\node (block2) [block, right=0.3cm of block1] {Block 2\\128 ch};
+\node (block3) [block, right=0.3cm of block2] {Block 3\\256 ch};
+\node (block4) [block, right=0.3cm of block3] {Block 4\\512 ch};
+
+% Meta-parameters
+\node (meta_lr1) [meta, below=0.3cm of block1] {$\alpha_1$};
+\node (meta_wd1) [meta, below=0.1cm of meta_lr1] {$\beta_1$};
+
+\node (meta_lr2) [meta, below=0.3cm of block2] {$\alpha_2$};
+\node (meta_wd2) [meta, below=0.1cm of meta_lr2] {$\beta_2$};
+
+\node (meta_lr3) [meta, below=0.3cm of block3] {$\alpha_3$};
+\node (meta_wd3) [meta, below=0.1cm of meta_lr3] {$\beta_3$};
+
+\node (meta_lr4) [meta, below=0.3cm of block4] {$\alpha_4$};
+\node (meta_wd4) [meta, below=0.1cm of meta_lr4] {$\beta_4$};
+
+% Inner loop optimizer
+\node (inner_opt) [block, below=1.5cm of block2.south, fill=yellow!20] {Inner Loop Optimizer\\$K=5$ gradient steps};
+
+% Outer loop optimizer
+\node (outer_opt) [block, below=1.5cm of inner_opt, fill=red!20] {Outer Loop Optimizer\\Adam, $\eta_{outer}=0.001$};
+
+% Loss nodes
+\node (train_loss) [data, left=1cm of inner_opt, fill=blue!10] {$\mathcal{L}_{train}$};
+\node (val_loss) [data, right=1cm of inner_opt, fill=blue!10] {$\mathcal{L}_{val}$};
+
+% Arrows - forward pass
+\draw [arrow] (support) -- (block1);
+\draw [arrow] (block1) -- (block2);
+\draw [arrow] (block2) -- (block3);
+\draw [arrow] (block3) -- (block4);
+\draw [arrow] (block4.east) -| (train_loss.north);
+
+% Meta-parameter usage
+\draw [dashedarrow] (meta_lr1) -- (block1);
+\draw [dashedarrow] (meta_wd1) -- (block1);
+\draw [dashedarrow] (meta_lr2) -- (block2);
+\draw [dashedarrow] (meta_wd2) -- (block2);
+\draw [dashedarrow] (meta_lr3) -- (block3);
+\draw [dashedarrow] (meta_wd3) -- (block3);
+\draw [dashedarrow] (meta_lr4) -- (block4);
+\draw [dashedarrow] (meta_wd4) -- (block4);
+
+% Inner loop
+\draw [arrow] (train_loss) -- (inner_opt);
+\draw [arrow] (inner_opt.west) -- ++(-0.5,0) |- ($(block1.west) + (0,-0.3)$);
+
+% Query evaluation
+\draw [dashedarrow, green!60!black] (query) |- ($(block1.north) + (0, 0.3)$);
+\draw [arrow, green!60!black] ($(block4.east) + (0, 0.3)$) -| (val_loss.north);
+
+% Outer loop backprop
+\draw [backarrow] (val_loss) -- (outer_opt);
+\draw [backarrow] (outer_opt.west) -- ++(-1,0) |- (meta_wd1.south);
+\draw [backarrow] (outer_opt.west) -- ++(-0.7,0) |- (meta_wd2.south);
+\draw [backarrow] (outer_opt.east) -- ++(0.7,0) |- (meta_wd3.south);
+\draw [backarrow] (outer_opt.east) -- ++(1,0) |- (meta_wd4.south);
+
+% Group boxes
+\begin{pgfonlayer}{background}
+    \node[draw=blue!50, thick, dashed, rounded corners, fit={(block1) (block2) (block3) (block4)}, inner sep=0.3cm, label=above:Backbone Network] (backbone_box) {};
+
+    \node[draw=orange!50, thick, dashed, rounded corners, fit={(meta_lr1) (meta_wd1) (meta_lr2) (meta_wd2) (meta_lr3) (meta_wd3) (meta_lr4) (meta_wd4)}, inner sep=0.3cm, label=below:Meta-Parameters $\Lambda$] (meta_box) {};
+\end{pgfonlayer}
+
+% Legend
+\node[font=\small] at (-6, -2) {\textbf{Legend:}};
+\draw[arrow] (-5.5, -2.5) -- (-4.5, -2.5) node[right, font=\small] {Forward pass};
+\draw[dashedarrow] (-5.5, -3) -- (-4.5, -3) node[right, font=\small] {Meta-parameter usage};
+\draw[backarrow] (-5.5, -3.5) -- (-4.5, -3.5) node[right, font=\small] {Gradient backprop};
+
+% Annotations
+\node[font=\footnotesize, text width=3cm, align=left] at (-7, 3) {
+    \textbf{Inner Loop:}\\
+    Fast adaptation\\
+    on support set
+};
+
+\node[font=\footnotesize, text width=3cm, align=right] at (8, 3) {
+    \textbf{Outer Loop:}\\
+    Meta-learning\\
+    on query set
+};
+
+\end{tikzpicture}
+
+\end{document}

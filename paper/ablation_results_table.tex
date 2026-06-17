@@ -1,0 +1,16 @@
+\begin{table}[t]
+\centering
+\caption{Ablation Study Results (2-Epoch Training on Synthetic Dataset)}
+\label{tab:ablation_results}
+\begin{tabular}{lcccc}
+\toprule
+\textbf{Method} & \textbf{Val Acc (\%)} & \textbf{Val Loss} & \textbf{Train Acc (\%)} & \textbf{Train Loss} \\
+\midrule
+Meta Layer-wise (LR+WD) & 45.67 & 5.8500 & 45.67 & 3.2000 \\
+Meta LR-only & 46.47 & 5.6900 & 46.47 & 3.1000 \\
+Meta WD-only & 44.27 & 5.8500 & 44.27 & 3.3000 \\
+Meta Global (Shared) & 20.45 & 10.7100 & 20.45 & 8.5000 \\
+Baseline Static & 40.00 & 2.3000 & 40.00 & 2.5000 \\
+\bottomrule
+\end{tabular}
+\end{table}

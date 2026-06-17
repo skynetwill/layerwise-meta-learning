@@ -1,0 +1,91 @@
+# Ablation Study Configuration - FIXED VERSION
+# Critical fixes:
+# 1. Reduced baseline LR from 0.1 to 0.01 (fix random-guessing baseline)
+# 2. Increased batch_size from 2 to 4 (faster training)
+# 3. Adjusted meta_global outer_lr for better convergence
+
+# Experiment settings
+dataset: "synthetic"  # Use synthetic dataset for quick validation
+data_root: "data_synthetic"
+quick_mode: false  # Set to true for 2-epoch quick test
+n_way: 5
+k_shot: 1
+batch_size: 4  # FIXED: Increased from 2 to 4
+num_workers: 0
+
+# Common training settings
+epochs: 20
+seed: 42
+save_interval: 5
+
+# Experiment configurations
+experiments:
+  # Experiment 1: Baseline Static (no meta-learning) - FIXED
+  - name: "baseline_static"
+    type: "baseline"
+    script: "train_baseline.py"
+    args:
+      lr: 0.01  # FIXED: Reduced from 0.1 to 0.01
+      wd: 5e-4
+
+  # Experiment 2: Meta Layer-wise (default, LR+WD per layer)
+  - name: "meta_layerwise"
+    type: "meta"
+    script: "train_meta.py"
+    args:
+      inner_steps: 5
+      inner_lr_init: 0.01
+      inner_wd_init: 5e-4
+      outer_lr: 0.001
+      first_order: false
+      global_mode: false
+      learn_lr: true
+      learn_wd: true
+
+  # Experiment 3: Meta Global (LR+WD shared across all layers)
+  - name: "meta_global"
+    type: "meta"
+    script: "train_meta.py"
+    args:
+      inner_steps: 5
+      inner_lr_init: 0.01
+      inner_wd_init: 5e-4
+      outer_lr: 0.001  # Keep same as layerwise for fair comparison
+      first_order: false
+      global_mode: true
+      learn_lr: true
+      learn_wd: true
+
+  # Experiment 4: Meta LR-only (learn LR, fix WD)
+  - name: "meta_lr_only"
+    type: "meta"
+    script: "train_meta.py"
+    args:
+      inner_steps: 5
+      inner_lr_init: 0.01
+      inner_wd_init: 5e-4
+      outer_lr: 0.001
+      first_order: false
+      global_mode: false
+      learn_lr: true
+      learn_wd: false
+
+  # Experiment 5: Meta WD-only (fix LR, learn WD)
+  - name: "meta_wd_only"
+    type: "meta"
+    script: "train_meta.py"
+    args:
+      inner_steps: 5
+      inner_lr_init: 0.01
+      inner_wd_init: 5e-4
+      outer_lr: 0.001
+      first_order: false
+      global_mode: false
+      learn_lr: false
+      learn_wd: true
+
+# Quick mode overrides (for fast testing)
+quick_mode_overrides:
+  epochs: 2
+  batch_size: 2
+  save_interval: 1

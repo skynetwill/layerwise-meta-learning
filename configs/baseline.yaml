@@ -1,0 +1,58 @@
+# configs/baseline.yaml
+# 基线训练配置文件 - 静态超参数（全局统一）
+
+# 数据配置
+data:
+  dataset: miniimagenet
+  n_way: 5
+  k_shot: 1
+  q_query: 15             # 每个类别的查询集样本数
+  batch_size: 4           # 每批任务数
+  num_workers: 4
+  data_root: data
+  download: false         # 是否自动下载数据集
+
+# 模型配置
+model:
+  backbone: resnet12
+  num_classes: 5          # 等于 n_way
+
+# 训练配置
+training:
+  num_epochs: 100
+  lr: 0.1                 # 全局学习率（静态基线）
+  weight_decay: 0.0005    # 全局权重衰减（静态基线）
+  momentum: 0.9
+
+  # 学习率调度
+  scheduler:
+    type: StepLR          # 可选: CosineAnnealingLR
+    step_size: 30         # 每 30 epoch 衰减一次
+    gamma: 0.1            # 衰减系数
+
+  # 检查点策略
+  save_interval: 10       # 每 10 epoch 保存一次检查点
+  eval_interval: 5        # 每 5 epoch 在验证集评估一次
+
+  # 早停机制
+  early_stopping:
+    enabled: true
+    patience: 20          # 20 epoch 无提升则停止
+    min_delta: 0.001      # 最小提升幅度 0.1%
+
+# 优化配置
+optimization:
+  gradient_clip: 1.0      # 梯度裁剪阈值（防止梯度爆炸）
+
+# 日志配置
+logging:
+  log_dir: logs
+  tensorboard: true       # 是否启用 TensorBoard
+  save_json: true         # 是否保存 JSON 日志
+  print_interval: 10      # 每 10 个 batch 打印一次
+
+# 随机种子（确保可复现）
+seed: 42
+
+# 设备配置
+device: cuda            # cuda 或 cpu

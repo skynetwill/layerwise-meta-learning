@@ -1,0 +1,6 @@
+experiment,training_time_sec,accuracy,query_loss,success,returncode
+baseline_static,3.95,N/A,N/A,False,2
+meta_layerwise,1292.27,45.67,5.85,True,0
+meta_global,1299.32,20.45,10.71,True,0
+meta_lr_only,1285.89,46.47,5.69,True,0
+meta_wd_only,2524.86,44.27,5.85,True,0

@@ -1,0 +1,53 @@
+\contentsline {chapter}{摘要}{i}{chapter*.1}%
+\contentsline {chapter}{\numberline {第一章\hspace {.3em}}引言}{1}{chapter.1}%
+\contentsline {section}{\numberline {1.1}研究背景}{1}{section.1.1}%
+\contentsline {section}{\numberline {1.2}核心问题}{1}{section.1.2}%
+\contentsline {section}{\numberline {1.3}本文方法}{2}{section.1.3}%
+\contentsline {section}{\numberline {1.4}主要贡献}{2}{section.1.4}%
+\contentsline {section}{\numberline {1.5}论文组织}{2}{section.1.5}%
+\contentsline {chapter}{\numberline {第二章\hspace {.3em}}相关工作}{3}{chapter.2}%
+\contentsline {section}{\numberline {2.1}元学习方法}{3}{section.2.1}%
+\contentsline {section}{\numberline {2.2}小样本学习技术}{3}{section.2.2}%
+\contentsline {section}{\numberline {2.3}自适应超参数优化}{4}{section.2.3}%
+\contentsline {section}{\numberline {2.4}本文工作定位}{4}{section.2.4}%
+\contentsline {chapter}{\numberline {第三章\hspace {.3em}}方法论}{5}{chapter.3}%
+\contentsline {section}{\numberline {3.1}问题定义}{5}{section.3.1}%
+\contentsline {section}{\numberline {3.2}层级元学习框架}{5}{section.3.2}%
+\contentsline {subsection}{\numberline {3.2.1}元参数矩阵}{5}{subsection.3.2.1}%
+\contentsline {subsection}{\numberline {3.2.2}双层优化目标}{5}{subsection.3.2.2}%
+\contentsline {subsection}{\numberline {3.2.3}内层循环}{6}{subsection.3.2.3}%
+\contentsline {subsection}{\numberline {3.2.4}外层循环}{6}{subsection.3.2.4}%
+\contentsline {section}{\numberline {3.3}算法实现}{6}{section.3.3}%
+\contentsline {subsection}{\numberline {3.3.1}函数式前向传播}{6}{subsection.3.3.1}%
+\contentsline {subsection}{\numberline {3.3.2}超参数约束}{7}{subsection.3.3.2}%
+\contentsline {subsection}{\numberline {3.3.3}梯度裁剪}{7}{subsection.3.3.3}%
+\contentsline {section}{\numberline {3.4}计算复杂度}{7}{section.3.4}%
+\contentsline {chapter}{\numberline {第四章\hspace {.3em}}实验与分析}{8}{chapter.4}%
+\contentsline {section}{\numberline {4.1}实验设置}{8}{section.4.1}%
+\contentsline {subsection}{\numberline {4.1.1}数据集}{8}{subsection.4.1.1}%
+\contentsline {subsection}{\numberline {4.1.2}任务配置}{8}{subsection.4.1.2}%
+\contentsline {subsection}{\numberline {4.1.3}网络架构}{8}{subsection.4.1.3}%
+\contentsline {subsection}{\numberline {4.1.4}训练设置}{8}{subsection.4.1.4}%
+\contentsline {subsection}{\numberline {4.1.5}基线方法}{9}{subsection.4.1.5}%
+\contentsline {section}{\numberline {4.2}主要结果}{9}{section.4.2}%
+\contentsline {section}{\numberline {4.3}消融研究}{9}{section.4.3}%
+\contentsline {section}{\numberline {4.4}层级学习率分析}{10}{section.4.4}%
+\contentsline {section}{\numberline {4.5}训练效率}{10}{section.4.5}%
+\contentsline {section}{\numberline {4.6}统计显著性}{10}{section.4.6}%
+\contentsline {section}{\numberline {4.7}实验总结}{11}{section.4.7}%
+\contentsline {chapter}{\numberline {第五章\hspace {.3em}}讨论}{12}{chapter.5}%
+\contentsline {section}{\numberline {5.1}层级适应的工作机制}{12}{section.5.1}%
+\contentsline {subsection}{\numberline {5.1.1}防止浅层灾难性遗忘}{12}{subsection.5.1.1}%
+\contentsline {subsection}{\numberline {5.1.2}使能深层激进适应}{12}{subsection.5.1.2}%
+\contentsline {subsection}{\numberline {5.1.3}通过负学习率的隐式正则化}{12}{subsection.5.1.3}%
+\contentsline {section}{\numberline {5.2}与相关方法的比较}{13}{section.5.2}%
+\contentsline {section}{\numberline {5.3}全局模式失败分析}{13}{section.5.3}%
+\contentsline {section}{\numberline {5.4}计算效率}{13}{section.5.4}%
+\contentsline {section}{\numberline {5.5}局限性}{14}{section.5.5}%
+\contentsline {section}{\numberline {5.6}未来方向}{14}{section.5.6}%
+\contentsline {chapter}{\numberline {第六章\hspace {.3em}}结论}{15}{chapter.6}%
+\contentsline {section}{\numberline {6.1}主要贡献}{15}{section.6.1}%
+\contentsline {section}{\numberline {6.2}理论意义}{15}{section.6.2}%
+\contentsline {section}{\numberline {6.3}实践价值}{16}{section.6.3}%
+\contentsline {section}{\numberline {6.4}局限性与未来工作}{16}{section.6.4}%
+\contentsline {section}{\numberline {6.5}结语}{16}{section.6.5}%

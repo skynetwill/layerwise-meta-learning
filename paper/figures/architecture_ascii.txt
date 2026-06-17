@@ -1,0 +1,57 @@
+% ASCII System Architecture Diagram
+% Can be inserted directly in paper comments or supplementary materials
+
+Layer-wise Meta-Learning Architecture
+================================================================================
+
+                           BILEVEL OPTIMIZATION
+
+                     ┌─────────────────────────┐
+                     │   Episode Sampler       │
+                     │   (N-way K-shot)        │
+                     └───────┬─────────┬───────┘
+                             │         │
+                    Support Set     Query Set
+                    D_train         D_val
+                        │              │
+                        ▼              │(held out)
+┌────────────────────────────────────────────────────────────────────┐
+│                    INNER LOOP (Fast Adaptation)                    │
+│                                                                    │
+│  ┌────────┐   ┌────────┐   ┌────────┐   ┌────────┐             │
+│  │Block 1 │──▶│Block 2 │──▶│Block 3 │──▶│Block 4 │──▶Output    │
+│  │ 64 ch  │   │128 ch  │   │256 ch  │   │512 ch  │             │
+│  └───┬────┘   └───┬────┘   └───┬────┘   └───┬────┘             │
+│      │            │            │            │                    │
+│      ▼            ▼            ▼            ▼                    │
+│   (α₁,β₁)     (α₂,β₂)     (α₃,β₃)     (α₄,β₄)  ◀─ Meta-params  │
+│      │            │            │            │                    │
+│      └────────────┴────────────┴────────────┘                    │
+│                    │                                              │
+│                    ▼                                              │
+│          Layer-wise SGD Update:                                  │
+│          w_l^(t+1) = w_l^(t) - α_l·∇L_train - β_l·w_l^(t)      │
+│                    (K=5 steps)                                    │
+└────────────────────────────────────────────────────────────────────┘
+                        │
+                        │ Adapted weights θ'
+                        ▼
+┌────────────────────────────────────────────────────────────────────┐
+│                   OUTER LOOP (Meta-Learning)                       │
+│                                                                    │
+│  Query Set D_val ──▶ Adapted Model θ' ──▶ L_val                  │
+│                                                                    │
+│  ∂L_val/∂Λ ◀─────────────────────────────┘                       │
+│      │                                                             │
+│      ▼                                                             │
+│  Meta-Optimizer (Adam, η=0.001)                                   │
+│      │                                                             │
+│      ▼                                                             │
+│  Update Λ = [α₁,β₁, α₂,β₂, α₃,β₃, α₄,β₄]                        │
+└────────────────────────────────────────────────────────────────────┘
+
+Key Innovation: Each layer gets its own learning rate (α_l) and
+                weight decay (β_l), instead of sharing global values
+
+Computational Cost: Only 8 meta-parameters (2L, L=4 blocks)
+                   vs. 12M network parameters

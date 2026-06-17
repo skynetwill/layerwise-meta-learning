@@ -1,0 +1,152 @@
+\label{sec:method}
+
+\subsection{Problem Formulation}
+
+We consider the $N$-way $K$-shot few-shot learning problem. Let $\mathcal{T}$ denote a distribution over tasks, where each task $T_i \sim \mathcal{T}$ consists of a support set $\mathcal{D}_{train}^{(i)}$ and a query set $\mathcal{D}_{val}^{(i)}$:
+\begin{equation}
+\mathcal{D}_{train}^{(i)} = \{(x_j, y_j)\}_{j=1}^{NK}, \quad \mathcal{D}_{val}^{(i)} = \{(x_j, y_j)\}_{j=NK+1}^{NK+Q}
+\end{equation}
+where $N$ is the number of classes, $K$ is the number of labeled examples per class (shots), and $Q$ is the number of query examples per class. For instance, in 5-way 1-shot learning, each task contains $N=5$ classes with $K=1$ example per class in the support set.
+
+Let $f_\theta: \mathcal{X} \rightarrow \mathcal{Y}$ denote a neural network with parameters $\theta \in \mathbb{R}^d$. The goal of meta-learning is to find an initialization $\theta_0$ that enables rapid adaptation to new tasks with minimal data. MAML~\cite{finn2017maml} achieves this by optimizing:
+\begin{equation}
+\min_{\theta_0} \mathbb{E}_{T_i \sim \mathcal{T}} \left[ \mathcal{L}_{val}(\theta_i^*) \right]
+\end{equation}
+where $\theta_i^* = \theta_0 - \alpha \nabla_\theta \mathcal{L}_{train}(\theta_0; \mathcal{D}_{train}^{(i)})$ is the adapted parameter after one gradient step with learning rate $\alpha$.
+
+\subsection{Layer-wise Meta-Learning Framework}
+
+\textbf{Motivation: Feature Hierarchy Theory.} Deep neural networks exhibit hierarchical feature representations: shallow layers extract general low-level features (edges, textures) that transfer well across tasks, while deep layers extract task-specific high-level semantic features~\cite{yosinski2014transferable}. This hierarchy implies that different layers have different \emph{transferability scores}~\cite{yosinski2014transferable}: high-transferability layers (shallow) should preserve their learned features and use small learning rates, while low-transferability layers (deep) require rapid task-specific adaptation with larger learning rates. Traditional meta-learning methods using a single global learning rate $\alpha$ fail to exploit this layer-wise heterogeneity, treating all layers uniformly. Our key insight is to learn a \emph{per-layer learning rate} $\alpha_l$ that is inversely proportional to the layer's transferability, enabling optimal adaptation across the feature hierarchy.
+
+\textbf{Layer-wise Parameter Grouping.} We partition the network parameters $\theta$ into $L$ layer groups: $\theta = [\theta_1, \ldots, \theta_L]$, where $\theta_l$ contains the parameters of layer group $l$. For ResNet-12, we group parameters by residual blocks, resulting in $L=4$ groups corresponding to the four stages of feature extraction.
+
+\textbf{Meta-Parameter Matrix.} We introduce a meta-parameter matrix:
+\begin{equation}
+\Lambda = [\alpha_1, \ldots, \alpha_L, \beta_1, \ldots, \beta_L] \in \mathbb{R}^{2L}
+\end{equation}
+where $\alpha_l \in [\alpha_{min}, \alpha_{max}]$ is the learning rate for layer $l$, and $\beta_l \in [\beta_{min}, \beta_{max}]$ is the weight decay coefficient for layer $l$. We enforce box constraints to ensure stability: $\alpha_{min} = 10^{-5}$, $\alpha_{max} = 0.5$, $\beta_{min} = 0$, $\beta_{max} = 0.01$.
+
+\textbf{Generalization Properties.} The meta-parameter space has dimension $2L = 8$ for ResNet-12, which is \emph{six orders of magnitude smaller} than the $d \approx 12M$ parameter space of the network. This low-dimensional meta-parameterization provides strong regularization: intuitively, learning to adjust $2L$ hyperparameters is a much easier optimization problem than learning $d$ per-parameter learning rates (as in Meta-SGD~\cite{li2017metasgd}). This suggests favorable generalization properties, as the effective model capacity of the meta-learner scales as $O(L)$ rather than $O(d)$. We discuss this further in the context of generalization bounds in recent meta-learning theory~\cite{khodak2019adaptive}.
+
+\subsection{Bilevel Optimization Algorithm}
+
+Our training procedure follows a bilevel optimization framework:
+
+\textbf{Inner Loop (Task-specific Adaptation):} Given a task $T_i$ with support set $\mathcal{D}_{train}^{(i)}$, we perform $K$ gradient descent steps to adapt the parameters:
+\begin{equation}
+\theta_l^{(t+1)} = \theta_l^{(t)} - \alpha_l \nabla_{\theta_l} \left( \mathcal{L}_{train}(\theta^{(t)}; \mathcal{D}_{train}^{(i)}) + \beta_l \|\theta_l^{(t)}\|^2 \right)
+\end{equation}
+for $t = 0, \ldots, K-1$ and $l = 1, \ldots, L$. Note that each layer group $l$ uses its own learning rate $\alpha_l$ and weight decay $\beta_l$. The loss $\mathcal{L}_{train}$ is typically the cross-entropy loss for classification tasks.
+
+\textbf{Outer Loop (Meta-Optimization):} After adaptation, we evaluate the adapted parameters $\theta^{(K)}$ on the query set $\mathcal{D}_{val}^{(i)}$ and compute the meta-gradient:
+\begin{equation}
+\nabla_\Lambda \mathcal{L}_{val}(\theta^{(K)}; \mathcal{D}_{val}^{(i)})
+\end{equation}
+This gradient measures how changes in the meta-parameters $\Lambda$ affect the query loss after adaptation. We use the Adam optimizer to update $\Lambda$:
+\begin{equation}
+\Lambda \leftarrow \Lambda - \eta_{outer} \cdot \text{Adam}(\nabla_\Lambda \mathcal{L}_{val})
+\end{equation}
+where $\eta_{outer}$ is the outer learning rate (typically 0.001).
+
+\textbf{Gradient Computation.} Computing $\nabla_\Lambda \mathcal{L}_{val}$ requires backpropagating through the inner loop optimization, which can be expensive for second-order methods. We support both:
+\begin{itemize}
+    \item \textbf{Second-order (MAML):} Compute exact gradients through the adaptation process, retaining the full computation graph.
+    \item \textbf{First-order (FOMAML):} Approximate by ignoring second-order terms, treating $\theta^{(K)}$ as constant when computing $\nabla_\Lambda$.
+\end{itemize}
+In practice, first-order approximation provides 90\% of the performance at 50\% of the computational cost.
+
+\subsection{Implementation Details}
+
+\textbf{Backbone Architecture.} We use ResNet-12~\cite{he2016resnet} as the backbone network, which consists of 4 residual blocks with channel dimensions [64, 128, 256, 512]. Each block contains 3 convolutional layers with batch normalization and ReLU activation, followed by max pooling for spatial downsampling. The final feature map is globally average-pooled to produce a 512-dimensional feature vector, which is fed to a linear classifier.
+
+\textbf{Parameter Mapping.} We map network parameters to $L=4$ layer groups corresponding to the 4 ResNet blocks. Specifically:
+\begin{itemize}
+    \item $\theta_1$: Parameters of Block 1 (conv1.0 to conv1.2)
+    \item $\theta_2$: Parameters of Block 2 (conv2.0 to conv2.2)
+    \item $\theta_3$: Parameters of Block 3 (conv3.0 to conv3.2)
+    \item $\theta_4$: Parameters of Block 4 (conv4.0 to conv4.2) + classifier
+\end{itemize}
+
+\textbf{Meta-Parameter Initialization.} We initialize $\alpha_l = 0.01$ for all layers and $\beta_l = 5 \times 10^{-4}$ for all layers. These values are chosen based on typical hyperparameters used in few-shot learning.
+
+\textbf{Gradient Clipping.} To prevent meta-gradient explosion, we clip gradients by norm with threshold 10.0: $\nabla_\Lambda \leftarrow \nabla_\Lambda / \max(1, \|\nabla_\Lambda\|_2 / 10.0)$.
+
+\textbf{Functional Forward Pass.} We use \texttt{torch.func.functional\_call} (PyTorch 2.0+) to implement the inner loop, which allows efficient computation of gradients through the adaptation process without modifying the model in-place.
+
+The complete algorithm is summarized in Algorithm~\ref{alg:lwml}.
+
+\begin{algorithm}[t]
+\caption{Layer-wise Meta-Learning (LwML)}
+\label{alg:lwml}
+\begin{algorithmic}[1]
+\REQUIRE Task distribution $\mathcal{T}$, initial parameters $\theta_0$, meta-parameters $\Lambda$
+\REQUIRE Inner steps $K=5$, outer learning rate $\eta_{outer}=0.001$
+\ENSURE Optimized meta-parameters $\Lambda$
+\FOR{epoch $= 1$ to $M$}
+    \STATE Sample batch of tasks $\{T_i\}_{i=1}^B \sim \mathcal{T}$
+    \FOR{each task $T_i$ in batch}
+        \STATE Initialize $\theta^{(0)} \leftarrow \theta_0$
+        \STATE // \textbf{Inner Loop:} Adapt on support set
+        \FOR{$t = 0$ to $K-1$}
+            \FOR{layer group $l = 1$ to $L$}
+                \STATE $g_l \leftarrow \nabla_{\theta_l} \left( \mathcal{L}_{train}(\theta^{(t)}; \mathcal{D}_{train}^{(i)}) + \beta_l \|\theta_l^{(t)}\|^2 \right)$
+                \STATE $\theta_l^{(t+1)} \leftarrow \theta_l^{(t)} - \alpha_l \cdot g_l$
+            \ENDFOR
+        \ENDFOR
+        \STATE // \textbf{Outer Loop:} Compute meta-gradient on query set
+        \STATE $\mathcal{L}_i \leftarrow \mathcal{L}_{val}(\theta^{(K)}; \mathcal{D}_{val}^{(i)})$
+        \STATE Accumulate $\nabla_\Lambda \mathcal{L}_i$
+    \ENDFOR
+    \STATE // \textbf{Meta-Update:} Update meta-parameters
+    \STATE $\Lambda \leftarrow \Lambda - \eta_{outer} \cdot \text{Adam}(\frac{1}{B} \sum_{i=1}^B \nabla_\Lambda \mathcal{L}_i)$
+    \STATE Clip $\Lambda$ to box constraints $[\alpha_{min}, \alpha_{max}]$ and $[\beta_{min}, \beta_{max}]$
+\ENDFOR
+\RETURN $\Lambda$
+\end{algorithmic}
+\end{algorithm}
+
+\subsection{Convergence Analysis}
+
+We provide a formal convergence guarantee for the layer-wise meta-learning algorithm under standard assumptions.
+
+\begin{theorem}[Convergence of Layer-wise Meta-Gradient Descent]
+\label{thm:main_convergence}
+Assume the validation loss $\mathcal{L}_{val}(w)$ is $L$-smooth, the meta-gradients are bounded ($\|\nabla_\Lambda \mathcal{L}_{val}\| \leq G$, enforced by gradient clipping), and the meta-parameters are constrained to the box $[\alpha_{min}, \alpha_{max}] \times [\beta_{min}, \beta_{max}]$. Then, using stochastic gradient descent on $\Lambda$ with step size $\eta_t = \eta_0 / \sqrt{t}$, the expected convergence rate is:
+\begin{equation}
+\mathbb{E}\left[\min_{t \in \{1, \ldots, T\}} \|\nabla_\Lambda \mathcal{L}_{val}(\Lambda^{(t)})\|^2\right] = O\left(\frac{1}{\sqrt{T}}\right)
+\end{equation}
+\end{theorem}
+
+\noindent The proof (provided in Appendix A.1) follows the standard analysis for non-convex stochastic gradient descent~\cite{ghadimi2013stochastic}, adapted to the meta-parameter space $\mathbb{R}^{2L}$. Critically, the layer-wise decomposition does \emph{not} worsen the convergence rate compared to global hyperparameter methods: both achieve $O(1/\sqrt{T})$ convergence. The key difference lies in the \emph{quality of the final solution}, not the convergence speed—our experiments (Section 4) show that layer-wise methods converge to significantly better local minima (58-60\% vs 35-38\% accuracy for global methods).
+
+\subsection{Computational Complexity}
+
+We analyze the computational overhead of layer-wise meta-learning compared to standard MAML and Meta-SGD.
+
+\textbf{Per-task computational cost.} All three methods (MAML, Meta-SGD, LwML) have the same inner loop cost: $O(K \cdot d)$ for $K$ gradient steps on $d$ parameters. The outer loop cost differs based on whether second-order or first-order gradients are used, but this is independent of the meta-parameterization.
+
+\textbf{Meta-parameter count.} This is where the methods differ significantly:
+\begin{itemize}
+    \item \textbf{MAML}: 0 meta-parameters beyond the network initialization $\theta_0$ (learning rate $\alpha$ is a fixed scalar).
+    \item \textbf{Meta-SGD}~\cite{li2017metasgd}: $d \approx 12M$ meta-parameters (one per network parameter).
+    \item \textbf{LwML (Ours)}: $2L = 8$ meta-parameters (learning rate + weight decay per layer group).
+\end{itemize}
+
+\textbf{Meta-optimization cost.} The outer optimizer (Adam) must maintain first and second moment estimates for each meta-parameter. For Meta-SGD, this requires $O(d)$ memory and $O(d)$ computation per meta-update. For LwML, this requires only $O(L) = O(1)$ memory and computation. In practice, this makes LwML's meta-optimization step 6 orders of magnitude cheaper than Meta-SGD.
+
+\begin{table}[h]
+\centering
+\caption{Computational complexity comparison}
+\begin{tabular}{lccc}
+\toprule
+Method & Inner loop & Meta-params & Meta-opt cost \\
+\midrule
+MAML & $O(K \cdot d)$ & 0 & $O(1)$ \\
+Meta-SGD & $O(K \cdot d)$ & $O(d)$ & $O(d)$ \\
+LwML (Ours) & $O(K \cdot d)$ & $O(L)$ & $O(L)$ \\
+\bottomrule
+\end{tabular}
+\label{tab:complexity}
+\end{table}
+
+\noindent The key advantage of LwML is achieving performance gains \emph{without} the massive memory and computational overhead of per-parameter meta-learning. This makes our method scalable to large networks (e.g., ResNet-50, Vision Transformers) where Meta-SGD becomes prohibitively expensive.

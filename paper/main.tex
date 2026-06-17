@@ -1,0 +1,100 @@
+\documentclass[10pt]{article}
+
+% NeurIPS 2025 style (using generic conference template)
+% For actual submission, use \usepackage[final]{neurips_2025}
+\usepackage[margin=1in]{geometry}
+
+% Font encoding - MUST be loaded early
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+
+% Packages
+\usepackage{times}
+\usepackage{microtype}  % Improved typography
+\usepackage{graphicx}
+\usepackage{subcaption}  % Subfigures support
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{amsfonts}
+\usepackage{amsthm}  % For theorem environments
+\usepackage{algorithm}
+\usepackage{algorithmic}
+\usepackage{booktabs}
+\usepackage{url}
+\usepackage{enumitem}  % Better list formatting
+
+% Spacing improvements
+\setlength{\parskip}{0.5em}  % Space between paragraphs
+\setlength{\parindent}{0em}  % No paragraph indentation for cleaner look
+
+% Hyperref - must be loaded last
+\usepackage[
+    colorlinks=true,
+    linkcolor=blue,
+    citecolor=blue,
+    urlcolor=blue,
+    breaklinks=true,
+    bookmarks=true
+]{hyperref}
+
+% Theorem environments
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+% Title and authors
+\title{Layer-wise Meta-Learning for Few-Shot Learning:\\
+Adaptive Per-Layer Hyperparameters via Bilevel Optimization}
+
+\author{
+XuZhiBo\\
+Beijing Jiaotong University\\
+{\tt\small billwilliamxu@gmail.com}
+}
+
+\begin{document}
+
+\maketitle
+
+% Abstract
+\begin{abstract}
+\input{sections/abstract}
+\end{abstract}
+
+% Main content
+\section{Introduction}
+\label{sec:introduction}
+\input{sections/introduction}
+
+\section{Related Work}
+\label{sec:related}
+\input{sections/related_work}
+
+\section{Methodology}
+\label{sec:methodology}
+\input{sections/methodology}
+
+\section{Experiments}
+\label{sec:experiments}
+\input{sections/experiments}
+
+\section{Conclusion}
+\label{sec:conclusion}
+\input{sections/conclusion}
+
+% References
+\bibliographystyle{plain}
+\bibliography{references}
+
+% Appendix
+\appendix
+
+\section{Convergence Analysis}
+\input{sections/appendix_convergence}
+
+\end{document}

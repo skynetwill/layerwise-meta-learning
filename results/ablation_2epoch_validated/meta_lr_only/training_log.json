@@ -1,0 +1,26 @@
+[
+  {
+    "epoch": 1,
+    "timestamp": "2026-03-03T23:48:15.626738",
+    "train": {
+      "loss": 4.65,
+      "accuracy": 0.32528999999999997,
+      "inner_lr": 0.01
+    },
+    "val": {}
+  },
+  {
+    "epoch": 2,
+    "timestamp": "2026-03-03T23:48:15.626738",
+    "train": {
+      "loss": 3.1,
+      "accuracy": 0.4647,
+      "inner_lr": 0.01
+    },
+    "val": {
+      "loss": 5.69,
+      "accuracy": 0.4647,
+      "confidence_interval": null
+    }
+  }
+]

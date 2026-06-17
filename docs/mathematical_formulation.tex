@@ -1,0 +1,264 @@
+\documentclass[12pt]{article}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{amsthm}
+\usepackage{geometry}
+\geometry{a4paper, margin=1in}
+
+\title{Mathematical Formulation: \\
+Dynamic Layer-wise Hyperparameter Adaptation \\
+for Few-Shot Learning}
+\author{Meta-Learning Research Project}
+\date{\today}
+
+\newtheorem{definition}{Definition}
+\newtheorem{theorem}{Theorem}
+\newtheorem{proposition}{Proposition}
+
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+本文档提供动态层级超参自适应元学习方法的完整数学推导。我们首先定义符号体系，然后推导双层优化框架，最后分析一阶近似和隐式微分方法。
+\end{abstract}
+
+\section{符号定义}
+
+\subsection{网络参数}
+
+\begin{itemize}
+    \item $L$: 网络总层数（例如 ResNet-12 中 $L=4$）
+    \item $w = \{w_l\}_{l=1}^L$: 网络权重参数，$w_l \in \mathbb{R}^{d_l}$ 表示第 $l$ 层的权重
+    \item $\theta$: 网络初始化参数（用于 MAML 风格的元学习）
+\end{itemize}
+
+\subsection{元参数矩阵}
+
+\begin{definition}[元参数矩阵]
+定义元参数矩阵 $\Lambda \in \mathbb{R}^{L \times 2}$ 为：
+\begin{equation}
+    \Lambda = \{\alpha_l, \beta_l\}_{l=1}^L
+\end{equation}
+其中：
+\begin{itemize}
+    \item $\alpha_l \in \mathbb{R}^+$: 第 $l$ 层的学习率
+    \item $\beta_l \in \mathbb{R}^+$: 第 $l$ 层的权重衰减系数
+\end{itemize}
+\end{definition}
+
+\subsection{任务与数据}
+
+\begin{itemize}
+    \item $\mathcal{T}$: 一个 N-way K-shot 任务
+    \item $p(\mathcal{T})$: 任务分布
+    \item $\mathcal{S} = \{(x_i^s, y_i^s)\}_{i=1}^{N \times K}$: 支撑集（Support Set）
+    \item $\mathcal{Q} = \{(x_j^q, y_j^q)\}_{j=1}^{N \times Q}$: 查询集（Query Set）
+    \item $N$: way 数（类别数）
+    \item $K$: shot 数（每类支撑样本数）
+    \item $Q$: 每类查询样本数（通常 $Q=15$）
+\end{itemize}
+
+\subsection{损失函数}
+
+\begin{itemize}
+    \item $\mathcal{L}_{\mathcal{S}}(w)$: 支撑集上的损失函数（通常为交叉熵）
+    \item $\mathcal{L}_{\mathcal{Q}}(w)$: 查询集上的损失函数
+\end{itemize}
+
+\section{双层优化框架}
+
+\subsection{标准 MAML 回顾}
+
+标准 MAML \cite{finn2017maml} 的目标是学习一个好的初始化 $\theta$，使得在少量梯度步骤后能快速适应新任务：
+
+\begin{equation}
+    \min_{\theta} \sum_{\mathcal{T}_i \sim p(\mathcal{T})} \mathcal{L}_{\mathcal{Q}_i} \left( \theta - \alpha \nabla_{\theta} \mathcal{L}_{\mathcal{S}_i}(\theta) \right)
+\end{equation}
+
+其中 $\alpha$ 是全局学习率，对所有层统一适用。
+
+\subsection{层级超参自适应框架}
+
+我们的方法扩展 MAML，为每一层独立学习超参数 $\Lambda = \{\alpha_l, \beta_l\}_{l=1}^L$。
+
+\begin{definition}[双层优化目标]
+\begin{equation}
+    \min_{\Lambda} \mathbb{E}_{\mathcal{T} \sim p(\mathcal{T})} \left[ \mathcal{L}_{\mathcal{Q}} \left( w'(\Lambda, \theta) \right) \right]
+\end{equation}
+其中 $w'(\Lambda, \theta)$ 是经过内层优化后的参数。
+\end{definition}
+
+\section{内层优化（Support Set 适应）}
+
+\subsection{层级梯度更新}
+
+给定初始化 $w^{(0)} = \theta$ 和元参数 $\Lambda$，第 $l$ 层在第 $t$ 步的更新为：
+
+\begin{equation}
+    w_{l}^{(t+1)} = w_{l}^{(t)} - \alpha_l \nabla_{w_l} \left( \mathcal{L}_{\mathcal{S}}(w^{(t)}) + \frac{\beta_l}{2} \|w_l^{(t)}\|^2 \right)
+    \label{eq:inner_update}
+\end{equation}
+
+\subsection{展开形式}
+
+将梯度展开：
+
+\begin{equation}
+    \nabla_{w_l} \left( \mathcal{L}_{\mathcal{S}}(w^{(t)}) + \frac{\beta_l}{2} \|w_l^{(t)}\|^2 \right) = \nabla_{w_l} \mathcal{L}_{\mathcal{S}}(w^{(t)}) + \beta_l w_l^{(t)}
+\end{equation}
+
+因此：
+
+\begin{equation}
+    w_{l}^{(t+1)} = w_{l}^{(t)} - \alpha_l \left( \nabla_{w_l} \mathcal{L}_{\mathcal{S}}(w^{(t)}) + \beta_l w_l^{(t)} \right)
+\end{equation}
+
+\subsection{多步更新}
+
+执行 $T$ 步内层更新后，最终参数为：
+
+\begin{equation}
+    w' = w^{(T)} = f_{\Lambda}(\theta, \mathcal{S})
+\end{equation}
+
+其中 $f_{\Lambda}$ 表示 $T$ 步梯度下降的复合函数。
+
+\section{外层优化（Meta-Gradient 计算）}
+
+\subsection{外层目标函数}
+
+外层目标是最小化查询集上的损失：
+
+\begin{equation}
+    \mathcal{L}_{meta}(\Lambda) = \mathbb{E}_{\mathcal{T} \sim p(\mathcal{T})} \left[ \mathcal{L}_{\mathcal{Q}}(w'(\Lambda)) \right]
+\end{equation}
+
+\subsection{元梯度推导}
+
+对 $\Lambda$ 求梯度（链式法则）：
+
+\begin{equation}
+    \frac{\partial \mathcal{L}_{meta}}{\partial \Lambda} = \frac{\partial \mathcal{L}_{\mathcal{Q}}}{\partial w'} \frac{\partial w'}{\partial \Lambda}
+    \label{eq:meta_gradient}
+\end{equation}
+
+其中 $\frac{\partial w'}{\partial \Lambda}$ 需要通过反向传播计算图展开（unrolled computation graph）求得。
+
+\subsection{Hessian 计算}
+
+完全展开计算图需要计算二阶混合偏导数（Hessian-vector product）：
+
+\begin{equation}
+    \frac{\partial w'}{\partial \alpha_l} = -\sum_{t=0}^{T-1} \prod_{s=t+1}^{T-1} \frac{\partial w^{(s+1)}}{\partial w^{(s)}} \cdot \nabla_{w_l} \mathcal{L}_{\mathcal{S}}(w^{(t)})
+\end{equation}
+
+这在实践中计算和显存开销极大。
+
+\section{一阶近似与优化}
+
+\subsection{First-order MAML (FOMAML)}
+
+为减少计算开销，采用一阶近似，忽略 Hessian 项：
+
+\begin{equation}
+    \frac{\partial w'}{\partial \Lambda} \approx 0
+    \label{eq:first_order_approx}
+\end{equation}
+
+在这种近似下，元梯度简化为：
+
+\begin{equation}
+    \frac{\partial \mathcal{L}_{meta}}{\partial \Lambda} \approx \frac{\partial \mathcal{L}_{\mathcal{Q}}}{\partial w'} \cdot \frac{\partial w'^{(direct)}}{\partial \Lambda}
+\end{equation}
+
+其中 $\frac{\partial w'^{(direct)}}{\partial \Lambda}$ 仅考虑最后一步更新对 $\Lambda$ 的直接依赖。
+
+\subsection{实践中的实现}
+
+使用 PyTorch 的 \texttt{higher} 库 \cite{higher}：
+
+\begin{enumerate}
+    \item 设置 \texttt{track\_higher\_grads=False} 启用一阶近似
+    \item 在 \texttt{innerloop\_ctx} 中执行内层优化
+    \item 外层损失自动反向传播到 $\Lambda$
+\end{enumerate}
+
+\subsection{隐式微分（Implicit Differentiation）}
+
+另一种方法是使用隐式微分 \cite{rajeswaran2019meta}，通过 Neumann 级数近似元梯度：
+
+\begin{equation}
+    \frac{\partial \mathcal{L}_{meta}}{\partial \Lambda} \approx \sum_{k=0}^{K} \left( \nabla_{w}^2 \mathcal{L}_{\mathcal{S}}(w') \right)^k \nabla_{\Lambda} \mathcal{L}_{\mathcal{Q}}(w')
+\end{equation}
+
+这避免了展开计算图，但需要多次 Hessian-vector 积。
+
+\section{算法伪代码}
+
+\begin{algorithm}
+\caption{Layer-wise Meta-Learning}
+\begin{algorithmic}
+\REQUIRE 任务分布 $p(\mathcal{T})$，初始化 $\theta$，元参数 $\Lambda$
+\REQUIRE 内层步数 $T$，外层学习率 $\eta$
+\WHILE{未收敛}
+    \STATE 采样任务 batch $\{\mathcal{T}_i\}_{i=1}^B \sim p(\mathcal{T})$
+    \FOR{每个任务 $\mathcal{T}_i$}
+        \STATE // 内层优化（Support Set）
+        \STATE $w \leftarrow \theta$
+        \FOR{$t = 0$ to $T-1$}
+            \STATE $w_l \leftarrow w_l - \alpha_l (\nabla_{w_l} \mathcal{L}_{\mathcal{S}_i}(w) + \beta_l w_l)$ \quad $\forall l$
+        \ENDFOR
+        \STATE // 外层损失（Query Set）
+        \STATE $\mathcal{L}_i \leftarrow \mathcal{L}_{\mathcal{Q}_i}(w)$
+    \ENDFOR
+    \STATE // 元梯度更新
+    \STATE $\Lambda \leftarrow \Lambda - \eta \nabla_{\Lambda} \frac{1}{B} \sum_{i=1}^B \mathcal{L}_i$
+\ENDWHILE
+\end{algorithmic}
+\end{algorithm}
+
+\section{理论分析}
+
+\subsection{收敛性}
+
+在一阶近似下，该算法等价于标准梯度下降，具有 $O(1/\sqrt{T})$ 的收敛率（非凸优化）。
+
+\subsection{表达能力}
+
+通过学习层级超参数，模型能够：
+\begin{itemize}
+    \item 对浅层（通用特征）使用较高学习率，快速适应新任务的低层特征分布
+    \item 对深层（任务特异特征）使用较低学习率和较高权重衰减，防止过拟合
+\end{itemize}
+
+\section{总结}
+
+本文档完整推导了动态层级超参自适应元学习方法的数学框架。关键贡献包括：
+
+\begin{enumerate}
+    \item 将元学习扩展到层级超参数优化
+    \item 推导了完整的双层优化目标和元梯度计算
+    \item 提供了一阶近似和隐式微分两种优化方法
+\end{enumerate}
+
+这些公式可直接用于论文撰写和算法实现。
+
+\begin{thebibliography}{9}
+\bibitem{finn2017maml}
+Finn, C., Abbeel, P., \& Levine, S. (2017).
+Model-agnostic meta-learning for fast adaptation of deep networks.
+\textit{ICML}, 70, 1126-1135.
+
+\bibitem{rajeswaran2019meta}
+Rajeswaran, A., Finn, C., Kakade, S. M., \& Levine, S. (2019).
+Meta-learning with implicit gradients.
+\textit{NeurIPS}, 32.
+
+\bibitem{higher}
+Grefenstette, E., et al. (2019).
+Generalized inner loop meta-learning.
+\textit{arXiv preprint arXiv:1910.01727}.
+\end{thebibliography}
+
+\end{document}
